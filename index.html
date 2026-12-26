@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>注音驚喜製造所 BOPOMOFO PARTY | 交換禮物派對</title>
+  <meta name="description" content="免後端資料庫的注音符號交換禮物即時互動系統！手機掃碼連線、寫下心願自動生成注音密碼、內建注音鍵盤微調，聚會現場猜謎開箱。" />
+
+  <!-- Font Awesome 6.5.1 CDN (全站統一使用 Font Awesome 圖示) -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <!-- Google Fonts: 繁體中文書法體 (霞鶩文楷 LXGW WenKai TC + 思源宋體 Noto Serif TC) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- QR Code 產生器 -->
+  <script
+    src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  ></script>
+
+  <link rel="stylesheet" href="css/style.css?v=20261226d" />
+</head>
+<body>
+  <!-- 水墨山水背景裝飾 -->
+  <div class="ink-landscape-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 420" preserveAspectRatio="none" class="ink-mountains-svg" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,420 L0,270 Q180,150 360,250 T720,210 T1080,260 T1440,190 L1440,420 Z" fill="rgba(28, 28, 30, 0.045)"/>
+      <path d="M0,420 L0,320 Q240,210 480,300 T960,270 T1440,310 L1440,420 Z" fill="rgba(28, 28, 30, 0.07)"/>
+    </svg>
+  </div>
+
+  <!-- 慶祝彩帶畫布 -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- 頂部導覽列 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#home" class="brand" id="brand-home-link">
+        <span class="brand-badge" aria-hidden="true">
+          <i class="fa-solid fa-cubes"></i>
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">注音驚喜製造所</span>
+          <span class="brand-sub">BOPOMOFO PARTY</span>
+        </div>
+      </a>
+
+      <nav class="header-actions" id="host-header-actions" aria-label="頂部功能選單">
+        <button id="help-btn" class="btn btn-glass" type="button" aria-label="遊戲規則">
+          <i class="fa-solid fa-circle-question"></i>
+          <span>遊戲規則</span>
+        </button>
+        <button id="open-join-room-btn" class="btn btn-glass" type="button" aria-label="加入房間">
+          <i class="fa-solid fa-right-to-bracket"></i>
+          <span>加入房間</span>
+        </button>
+        <button id="passplay-btn" class="btn btn-neon-outline" type="button">
+          <i class="fa-solid fa-tablet-screen-button"></i>
+          <span>同桌大屏</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="container main-content">
+
+    <!-- ==================== 主控端視圖一：首頁大廳 ==================== -->
+    <section id="view-home" class="view-section active">
+      <div class="hero-stage">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <span class="hero-pill">
+              <i class="fa-solid fa-sparkles"></i>
+              2–30 人掃碼即時連線交換盲盒
+            </span>
+            <h1 class="hero-title">
+              用 <span class="gradient-text">ㄅㄆㄇ 密碼</span><br />
+              交換你的心願盲盒
+            </h1>
+            <p class="hero-desc">
+              大屏開啟派對房後，大家手機掃碼就能即時連線寫願望！系統自動加密成注音縮寫，配對後只能靠注音線索準備禮物，聚會當天現場猜謎開箱！
+            </p>
+
+            <div class="hero-cta-group">
+              <button id="open-create-room-btn" class="btn btn-aurora btn-lg" type="button">
+                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                <span>開啟大屏派對房</span>
+              </button>
+              <button id="hero-join-room-btn" class="btn btn-glass btn-lg" type="button">
+                <i class="fa-solid fa-qrcode"></i>
+                <span>輸入房號加入</span>
+              </button>
+            </div>
+
+            <div class="hero-features">
+              <span><i class="fa-solid fa-bolt"></i> 免註冊掃碼即玩</span>
+              <span><i class="fa-solid fa-keyboard"></i> 內建注音小鍵盤</span>
+              <span><i class="fa-solid fa-shield-halved"></i> 資料僅留存本臺大屏</span>
+            </div>
+          </div>
+
+          <!-- 右側原創去背水墨國畫禮盒插畫 + 快樂鯉魚朱紅落款印章 -->
+          <div class="hero-visual" aria-hidden="true">
+            <img
+              src="image/ink-gift-hero.png"
+              alt="傳統水墨交換禮物錦盒"
+              class="ink-hero-img"
+              draggable="false"
+            />
+            <div class="ink-seal-stamp" title="快樂鯉魚">
+              <span>快<br />樂</span>
+              <span>鯉<br />魚</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 熱身猜謎互動卡 -->
+      <div class="warmup-card" id="teaser-card">
+        <div class="warmup-left">
+          <span class="warmup-badge">
+            <i class="fa-solid fa-bolt"></i> 熱身題
+          </span>
+          <div class="warmup-text">
+            <p class="warmup-question" id="teaser-question">
+              猜猜看「ㄓ ㄐ ㄊ」可能是什麼交換禮物？
+            </p>
+            <p class="warmup-answer hidden" id="teaser-answer">
+              <i class="fa-solid fa-lightbulb"></i>
+              <span id="teaser-answer-text"></span>
+            </p>
+          </div>
+        </div>
+        <div class="warmup-actions">
+          <button id="flip-teaser-btn" class="btn btn-neon-outline btn-sm" type="button">
+            <span>看答案</span>
+            <i class="fa-regular fa-eye"></i>
+          </button>
+          <button id="next-teaser-btn" class="btn btn-glass btn-sm" type="button" title="換下一題">
+            <i class="fa-solid fa-arrows-rotate"></i>
+            <span>下一題</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 主控端視圖二：大屏派對房間 ==================== -->
+    <section id="view-room" class="view-section">
+      <!-- 房間狀態列 -->
+      <div class="room-topbar">
+        <div class="room-topbar-left">
+          <button id="back-home-btn" class="btn btn-glass btn-sm" type="button">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>回首頁</span>
+          </button>
+          <div>
+            <div class="room-title-row">
+              <h2 id="room-display-name">派對盲盒房</h2>
+              <span class="conn-badge conn-connecting" id="host-conn-badge">
+                <i class="fa-solid fa-wifi"></i>
+                <span id="host-conn-text">即時連線準備中</span>
+              </span>
+            </div>
+            <p class="room-meta-line">
+              房號：<strong id="room-code-display">000000</strong>
+              <button id="copy-room-code-btn" class="btn-inline-copy" type="button" title="複製房號">
+                <i class="fa-regular fa-copy"></i> 複製
+              </button>
+              ｜ 已連線：<strong id="host-peer-count">0</strong> 臺
+              ｜ 預算：<strong id="room-budget-display">300 ~ 500 元</strong>
+            </p>
+          </div>
+        </div>
+
+        <div class="phase-tabs" role="tablist" aria-label="遊戲階段">
+          <button class="phase-step active" data-phase="wishes" type="button">
+            <i class="fa-solid fa-pen-to-square"></i>
+            <span>1. 收集心願</span>
+          </button>
+          <button class="phase-step" data-phase="draw" type="button">
+            <i class="fa-solid fa-shuffle"></i>
+            <span>2. 配對抽籤</span>
+          </button>
+          <button class="phase-step" data-phase="unbox" type="button">
+            <i class="fa-solid fa-box-open"></i>
+            <span>3. 猜謎開箱</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 主控端管理與資料可攜列 -->
+      <div class="host-toolbar">
+        <div class="host-toolbar-left">
+          <button id="toggle-privacy-names-btn" class="btn btn-glass btn-sm" type="button">
+            <i class="fa-solid fa-eye"></i>
+            <span>顯示心願明細</span>
+          </button>
+          <button id="export-json-btn" class="btn btn-glass btn-sm" type="button">
+            <i class="fa-solid fa-file-export"></i>
+            <span>匯出 JSON</span>
+          </button>
+          <label class="btn btn-glass btn-sm" for="import-json-input">
+            <i class="fa-solid fa-file-import"></i>
+            <span>匯入 JSON</span>
+            <input type="file" id="import-json-input" accept="application/json,.json" class="hidden" />
+          </label>
+        </div>
+        <div class="host-toolbar-right">
+          <button id="reset-room-btn" class="btn btn-danger-outline btn-sm" type="button">
+            <i class="fa-solid fa-rotate-left"></i>
+            <span>重置房間</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 階段一：收集心願 -->
+      <div id="phase-wishes" class="phase-panel active">
+        <div class="room-grid">
+          <!-- 左欄：本臺快速登記 / 同桌共用 -->
+          <div class="glass-card">
+            <div class="card-head">
+              <h3><i class="fa-solid fa-gift"></i> 本臺新增心願盲盒</h3>
+              <span class="count-pill">
+                <i class="fa-solid fa-users"></i>
+                已加入 <strong id="wish-count">0</strong> 人
+              </span>
+            </div>
+
+            <form id="wish-form" class="stacked-form">
+              <div class="form-group">
+                <label for="player-name-input">
+                  <i class="fa-solid fa-user"></i> 玩家暱稱
+                </label>
+                <input
+                  type="text"
+                  id="player-name-input"
+                  class="dark-input"
+                  placeholder="例如：小魚、秋老虎"
+                  maxlength="20"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <label for="wish-gift-input">
+                  <i class="fa-solid fa-heart"></i> 心願禮物（輸入後自動轉成注音密碼）
+                </label>
+                <input
+                  type="text"
+                  id="wish-gift-input"
+                  class="dark-input"
+                  placeholder="例如：五月天、保溫杯、無線滑鼠"
+                  maxlength="30"
+                  required
+                />
+              </div>
+
+              <div class="form-group">
+                <div class="label-row">
+                  <label for="wish-zhuyin-input">
+                    <i class="fa-solid fa-font"></i> 願望注音密碼
+                  </label>
+                  <button id="toggle-keyboard-btn" class="btn btn-glass btn-xs" type="button">
+                    <i class="fa-solid fa-keyboard"></i>
+                    <span>注音鍵盤</span>
+                  </button>
+                </div>
+                <input
+                  type="text"
+                  id="wish-zhuyin-input"
+                  class="dark-input zhuyin-code-input"
+                  placeholder="輸入心願禮物會自動帶入，或用下方注音鍵盤點選"
+                  maxlength="30"
+                  required
+                />
+
+                <!-- 虛擬注音鍵盤 -->
+                <div id="zhuyin-keyboard" class="zhuyin-keyboard">
+                  <div class="kb-toolbar">
+                    <span class="kb-title"><i class="fa-solid fa-keyboard"></i> 點選輸入注音符號</span>
+                    <div class="kb-actions">
+                      <button type="button" class="kb-tool-btn" id="kb-space-btn">
+                        <i class="fa-solid fa-arrows-left-right"></i> 空白
+                      </button>
+                      <button type="button" class="kb-tool-btn" id="kb-backspace-btn">
+                        <i class="fa-solid fa-delete-left"></i> 退格
+                      </button>
+                      <button type="button" class="kb-tool-btn kb-danger" id="kb-clear-btn">
+                        <i class="fa-solid fa-eraser"></i> 清空
+                      </button>
+                    </div>
+                  </div>
+                  <div id="kb-keys-grid" class="kb-keys-grid"></div>
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-aurora btn-full">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>鎖定心願並加入抽籤</span>
+              </button>
+            </form>
+
+            <div class="quick-demo-bar">
+              <button id="fill-demo-players-btn" class="btn btn-glass btn-sm" type="button">
+                <i class="fa-solid fa-users-viewfinder"></i> 快速載入範例玩家（4人）
+              </button>
+            </div>
+          </div>
+
+          <!-- 右欄：已加入的盲盒名單 -->
+          <div class="glass-card">
+            <div class="card-head">
+              <h3><i class="fa-solid fa-cubes-stacked"></i> 盲盒待抽清單</h3>
+              <button id="go-phase-draw-btn" class="btn btn-aurora btn-sm" type="button">
+                <span>前往配對抽籤</span>
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+
+            <div id="wish-list-grid" class="envelope-grid">
+              <div class="empty-box">
+                <i class="fa-solid fa-box-open"></i>
+                <p>目前還沒有人登記心願盲盒，請點擊右下角懸浮球讓大家掃碼加入！</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 階段二：配對抽籤 -->
+      <div id="phase-draw" class="phase-panel">
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-shuffle"></i> 秘密任務分配卡</h3>
+            <div class="header-btn-group">
+              <button id="run-pairing-btn" class="btn btn-aurora" type="button">
+                <i class="fa-solid fa-dice"></i>
+                <span>開始配對抽籤</span>
+              </button>
+              <button id="copy-all-tasks-btn" class="btn btn-glass btn-sm" type="button">
+                <i class="fa-regular fa-copy"></i>
+                <span>複製任務清單</span>
+              </button>
+            </div>
+          </div>
+
+          <p class="phase-desc">
+            <i class="fa-solid fa-user-secret"></i>
+            系統會將所有心願隨機錯排（保證不會抽到自己！）。配對完成後，已掃碼連線的手機端會即時收到自己的專屬秘密任務卡。
+          </p>
+
+          <div id="pairing-cards-grid" class="pairing-grid">
+            <div class="empty-box">
+              <i class="fa-solid fa-ticket"></i>
+              <p>至少需要 2 位玩家加入後，點擊上方「開始配對抽籤」！</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 階段三：猜謎開箱 -->
+      <div id="phase-unbox" class="phase-panel">
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-box-open"></i> 聚會現場：猜謎開箱時刻</h3>
+            <button id="reveal-all-gifts-btn" class="btn btn-neon-outline btn-sm" type="button">
+              <i class="fa-regular fa-eye"></i>
+              <span>全部開箱</span>
+            </button>
+          </div>
+
+          <p class="phase-desc">
+            <i class="fa-solid fa-comments"></i>
+            先請大家看著注音密碼猜猜這是誰許的願望、裡面裝什麼禮物，猜完再按下「開箱揭曉」並同步至大家手機！
+          </p>
+
+          <div id="unbox-grid" class="unbox-grid">
+            <div class="empty-box">
+              <i class="fa-solid fa-cube"></i>
+              <p>完成第 2 步配對抽籤後，即可在這裡進行現場猜謎開箱！</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 參與者端視圖（手機掃碼進入 ?host=...） ==================== -->
+    <section id="view-participant" class="view-section">
+      <!-- 精簡連線狀態列 -->
+      <div class="participant-topbar">
+        <div class="p-status-row">
+          <span class="conn-badge conn-connecting" id="p-conn-badge">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span id="p-conn-text">連線中</span>
+          </span>
+          <span class="p-room-info">
+            房號 <strong id="p-room-code">000000</strong>
+          </span>
+        </div>
+
+        <div class="p-identity-row">
+          <div class="p-name-wrap">
+            <i class="fa-solid fa-user"></i>
+            <input
+              type="text"
+              id="p-name-input"
+              class="dark-input p-name-input"
+              placeholder="請輸入你的暱稱"
+              maxlength="20"
+            />
+          </div>
+          <button id="p-reconnect-btn" class="btn btn-glass btn-sm" type="button">
+            <i class="fa-solid fa-rotate"></i>
+            <span>重連</span>
+          </button>
+          <button id="p-switch-user-btn" class="btn btn-neon-outline btn-sm" type="button">
+            <i class="fa-solid fa-user-plus"></i>
+            <span>換下一位</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 參與者主內容卡片（永不留白） -->
+      <div id="p-loading-card" class="glass-card p-state-card">
+        <div class="p-loading-inner">
+          <i class="fa-solid fa-satellite-dish fa-beat"></i>
+          <h3>正在連線至主控端大屏...</h3>
+          <p>連線成功後即可寫下你的心願盲盒，資料僅留存本臺大屏，不傳至他處。</p>
+        </div>
+      </div>
+
+      <!-- 參與者階段 1：填寫與送出心願 -->
+      <div id="p-wish-card" class="glass-card hidden">
+        <div class="card-head">
+          <h3><i class="fa-solid fa-gift"></i> 填寫你的交換禮物心願</h3>
+          <span class="count-pill" id="p-room-budget-pill">
+            <i class="fa-solid fa-coins"></i>
+            <span id="p-room-budget">300 ~ 500 元</span>
+          </span>
+        </div>
+
+        <div id="p-submitted-banner" class="p-submitted-banner hidden">
+          <i class="fa-solid fa-circle-check"></i>
+          <div>
+            <strong>已傳送至大屏！</strong>
+            <p id="p-submitted-summary"></p>
+          </div>
+        </div>
+
+        <form id="p-wish-form" class="stacked-form">
+          <div class="form-group">
+            <label for="p-gift-input">
+              <i class="fa-solid fa-heart"></i> 心願禮物（輸入後自動轉成注音密碼）
+            </label>
+            <input
+              type="text"
+              id="p-gift-input"
+              class="dark-input"
+              placeholder="例如：五月天、保溫杯、無線滑鼠"
+              maxlength="30"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <div class="label-row">
+              <label for="p-zhuyin-input">
+                <i class="fa-solid fa-font"></i> 願望注音密碼
+              </label>
+              <button id="p-toggle-kb-btn" class="btn btn-glass btn-xs" type="button">
+                <i class="fa-solid fa-keyboard"></i>
+                <span>注音鍵盤</span>
+              </button>
+            </div>
+            <input
+              type="text"
+              id="p-zhuyin-input"
+              class="dark-input zhuyin-code-input"
+              placeholder="輸入禮物名稱會自動轉換，或點下方注音鍵盤"
+              maxlength="30"
+              required
+            />
+
+            <div id="p-zhuyin-keyboard" class="zhuyin-keyboard">
+              <div class="kb-toolbar">
+                <span class="kb-title"><i class="fa-solid fa-keyboard"></i> 點選輸入注音符號</span>
+                <div class="kb-actions">
+                  <button type="button" class="kb-tool-btn" id="p-kb-space-btn">
+                    <i class="fa-solid fa-arrows-left-right"></i> 空白
+                  </button>
+                  <button type="button" class="kb-tool-btn" id="p-kb-backspace-btn">
+                    <i class="fa-solid fa-delete-left"></i> 退格
+                  </button>
+                  <button type="button" class="kb-tool-btn kb-danger" id="p-kb-clear-btn">
+                    <i class="fa-solid fa-eraser"></i> 清空
+                  </button>
+                </div>
+              </div>
+              <div id="p-kb-keys-grid" class="kb-keys-grid"></div>
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-aurora btn-full" id="p-submit-wish-btn">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>送出心願給大屏</span>
+          </button>
+        </form>
+      </div>
+
+      <!-- 參與者階段 2：專屬秘密任務卡 -->
+      <div id="p-task-card" class="glass-card hidden">
+        <div class="card-head">
+          <h3><i class="fa-solid fa-user-secret"></i> 你的秘密送禮任務</h3>
+          <span class="count-pill">
+            <i class="fa-solid fa-lock"></i> 僅本機可見
+          </span>
+        </div>
+        <div id="p-task-content" class="p-task-content"></div>
+      </div>
+
+      <!-- 參與者階段 3：現場開箱同步看板 -->
+      <div id="p-unbox-card" class="glass-card hidden">
+        <div class="card-head">
+          <h3><i class="fa-solid fa-box-open"></i> 現場開箱同步看板</h3>
+        </div>
+        <div id="p-unbox-list" class="unbox-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 主控端專屬：右下角掃碼懸浮球 + 無遮罩可拖曳 QR 小卡 -->
+  <button
+    id="scan-fab"
+    class="scan-fab hidden"
+    type="button"
+    aria-label="開啟掃碼加入小卡"
+    title="展開 QR Code 讓大家掃碼連線"
+  >
+    <i class="fa-solid fa-qrcode"></i>
+    <span class="fab-badge" id="fab-peer-badge">0</span>
+  </button>
+
+  <aside id="qr-float-card" class="qr-float-card hidden" aria-label="掃碼加入浮動視窗">
+    <div class="qr-card-header" id="qr-card-drag-handle">
+      <span><i class="fa-solid fa-qrcode"></i> 掃碼加入派對</span>
+      <div class="qr-header-actions">
+        <button id="qr-size-btn" class="btn-mini-icon" type="button" title="切換 QR 大小">
+          <i class="fa-solid fa-expand"></i>
+        </button>
+        <button id="qr-close-btn" class="btn-mini-icon" type="button" aria-label="收合小卡">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="qr-card-body">
+      <div id="qr-code-box" class="qr-code-box"></div>
+      <div class="qr-meta-stats">
+        <span>房號：<strong id="qr-room-code">000000</strong></span>
+        <span>連線：<strong id="qr-peer-count">0</strong> 臺</span>
+        <span>心願：<strong id="qr-wish-count">0</strong> 份</span>
+      </div>
+      <p class="qr-privacy-note">
+        <i class="fa-solid fa-shield-halved"></i>
+        資料僅留存本臺大屏，不傳至他處
+      </p>
+
+      <div id="qr-file-url-wrap" class="qr-file-url-wrap hidden">
+        <label for="qr-custom-url-input">本機開啟中，請貼上已部署網址：</label>
+        <input type="url" id="qr-custom-url-input" class="dark-input" placeholder="https://你的帳號.github.io/..." />
+      </div>
+
+      <div class="qr-card-actions">
+        <button id="qr-copy-link-btn" class="btn btn-aurora btn-xs" type="button">
+          <i class="fa-regular fa-copy"></i> 複製連結
+        </button>
+        <button id="qr-new-code-btn" class="btn btn-glass btn-xs" type="button">
+          <i class="fa-solid fa-arrows-rotate"></i> 換代碼
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 頁尾：上方 FB 粉絲專頁 ICON + 下方 Copyright -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-social">
+        <a
+          href="https://www.facebook.com/happyliyuchilltiger/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="fb-link"
+          aria-label="快樂鯉魚秋老虎 Facebook 粉絲專頁"
+        >
+          <i class="fa-brands fa-facebook"></i>
+          <span>快樂鯉魚秋老虎</span>
+          <i class="fa-solid fa-arrow-up-right-from-square external-icon"></i>
+        </a>
+      </div>
+      <p class="copyright">
+        Copyright &copy; Liyuchiutiger Gongminshen
+      </p>
+    </div>
+  </footer>
+
+  <!-- 左下角可拖曳、懸停霓虹彩色發光抖動吉祥物 -->
+  <div
+    id="mascot-container"
+    class="mascot-container"
+    role="button"
+    tabindex="0"
+    aria-label="快樂鯉魚秋老虎吉祥物（可拖曳移動到任何地方）"
+    title="拖曳我可以移動到任何地方"
+  >
+    <img
+      src="image/LiyuChillGuy.svg"
+      alt="快樂鯉魚秋老虎吉祥物"
+      class="mascot-img"
+      draggable="false"
+      onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+    />
+    <div class="mascot-fallback hidden" aria-hidden="true">
+      <i class="fa-solid fa-fish"></i>
+    </div>
+  </div>
+
+  <!-- 彈窗：建立派對房 -->
+  <div id="modal-create-room" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="create-room-title">
+    <div class="modal-backdrop" data-close-modal="modal-create-room"></div>
+    <div class="modal-content glass-card">
+      <div class="card-head">
+        <h3 id="create-room-title"><i class="fa-solid fa-wand-magic-sparkles"></i> 開啟大屏派對房</h3>
+        <button class="btn btn-glass btn-sm" type="button" data-close-modal="modal-create-room" aria-label="關閉">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="create-room-form" class="stacked-form">
+        <div class="form-group">
+          <label for="create-room-name"><i class="fa-solid fa-tag"></i> 派對房間名稱</label>
+          <input type="text" id="create-room-name" class="dark-input" value="快樂鯉魚秋老虎交換禮物趴" maxlength="24" required />
+        </div>
+        <div class="form-group">
+          <label for="create-room-budget"><i class="fa-solid fa-coins"></i> 禮物預算範圍</label>
+          <input type="text" id="create-room-budget" class="dark-input" value="300 ~ 500 元" maxlength="20" required />
+        </div>
+        <button type="submit" class="btn btn-aurora btn-full">
+          <i class="fa-solid fa-rocket"></i>
+          <span>開啟大屏並產生 QR Code</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 彈窗：輸入房號加入（跳轉至 ?host=<roomId>） -->
+  <div id="modal-join-room" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="join-room-title">
+    <div class="modal-backdrop" data-close-modal="modal-join-room"></div>
+    <div class="modal-content glass-card">
+      <div class="card-head">
+        <h3 id="join-room-title"><i class="fa-solid fa-right-to-bracket"></i> 輸入房號加入</h3>
+        <button class="btn btn-glass btn-sm" type="button" data-close-modal="modal-join-room" aria-label="關閉">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="join-room-form" class="stacked-form">
+        <div class="form-group">
+          <label for="join-room-code"><i class="fa-solid fa-hashtag"></i> 6 碼房間代碼</label>
+          <input
+            type="text"
+            id="join-room-code"
+            class="dark-input code-input"
+            placeholder="例如：482910"
+            maxlength="8"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label for="join-player-name"><i class="fa-solid fa-user"></i> 你的暱稱（選填）</label>
+          <input type="text" id="join-player-name" class="dark-input" placeholder="輸入名字方便預填" maxlength="20" />
+        </div>
+        <p id="join-form-error" class="form-error-msg hidden"></p>
+        <button type="submit" class="btn btn-aurora btn-full">
+          <i class="fa-solid fa-door-open"></i>
+          <span>連線進入房間</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 彈窗：遊戲規則 -->
+  <div id="modal-help" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="help-title">
+    <div class="modal-backdrop" data-close-modal="modal-help"></div>
+    <div class="modal-content glass-card">
+      <div class="card-head">
+        <h3 id="help-title"><i class="fa-solid fa-circle-question"></i> 遊戲規則說明</h3>
+        <button class="btn btn-glass btn-sm" type="button" data-close-modal="modal-help" aria-label="關閉">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="help-steps">
+        <div class="help-step">
+          <span class="step-badge">1</span>
+          <div>
+            <h4>大屏開房 × 手機掃碼直連</h4>
+            <p>主持人開啟大屏派對房後，點擊右下角掃碼懸浮球展開 QR Code，朋友掃碼即可即時連線，資料僅留存本臺大屏。</p>
+          </div>
+        </div>
+        <div class="help-step">
+          <span class="step-badge">2</span>
+          <div>
+            <h4>自動轉換注音密碼 + 注音小鍵盤</h4>
+            <p>每位玩家寫下想收到的禮物，系統自動轉為開頭注音縮寫（如「五月天」→「ㄨ ㄩ ㄊ」），也能透過內建注音鍵盤自由微調。</p>
+          </div>
+        </div>
+        <div class="help-step">
+          <span class="step-badge">3</span>
+          <div>
+            <h4>配對抽籤 × 現場猜謎開箱</h4>
+            <p>大屏執行抽籤後，每位手機端只會收到自己的秘密任務卡；聚會當天再透過大屏逐一開箱揭曉！</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <i class="fa-solid fa-circle-check"></i>
+    <span id="toast-message"></span>
+  </div>
+
+  <script src="js/zhuyin-data.js?v=20261226f"></script>
+  <script src="js/realtime.js?v=20261226b"></script>
+  <script src="js/app.js?v=20261226b"></script>
+</body>
+</html>
