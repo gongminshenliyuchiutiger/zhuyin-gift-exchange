@@ -839,6 +839,7 @@
     els.toggleAntipeekBtn.classList.toggle('btn-neon-outline', state.antiPeek);
     els.toggleAntipeekBtn.classList.toggle('btn-danger-outline', !state.antiPeek);
     els.togglePrivacyNamesBtn.classList.toggle('hidden', state.antiPeek);
+    els.copyAllTasksBtn.classList.toggle('hidden', state.antiPeek);
     if (state.antiPeek) {
       state.showWishDetails = false;
     }
@@ -1546,7 +1547,7 @@
       const encoded = encodeJsonToBase64Url(state.currentRoom);
       const resumeUrl = `${window.location.origin}${window.location.pathname}#room=${encoded}`;
       navigator.clipboard?.writeText(resumeUrl).then(
-        () => showToast('已複製換機接續連結！貼到 LINE Keep，換電腦打開即可繼續'),
+        () => showToast('已複製派對備份連結！貼到 LINE Keep，換電腦打開即可繼續'),
         () => showToast('複製失敗，請改用「匯出 JSON」備份')
       );
     });
