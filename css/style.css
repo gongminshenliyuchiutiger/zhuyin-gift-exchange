@@ -183,6 +183,7 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 8px;
+  text-decoration: none;
   border-radius: var(--radius-sm);
   padding: 9px 18px;
   font-size: 0.95rem;
@@ -1132,7 +1133,8 @@ textarea {
 
 .p-submitted-banner {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 12px;
   padding: 12px 14px;
   margin-bottom: 16px;
@@ -1144,12 +1146,35 @@ textarea {
 
 .p-submitted-banner i {
   font-size: 1.25rem;
-  margin-top: 2px;
+}
+
+.p-submitted-body {
+  flex: 1 1 140px;
 }
 
 .p-submitted-banner p {
   margin: 2px 0 0;
   font-size: 0.88rem;
+}
+
+.p-submitted-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.p-locked-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-sm);
+  background: rgba(169, 50, 38, 0.1);
+  border: 1.5px solid var(--seal-red);
+  color: var(--seal-red);
+  font-size: 0.9rem;
+  font-weight: 700;
 }
 
 .p-task-content {
@@ -1177,6 +1202,27 @@ textarea {
   font-size: 1.65rem;
   font-weight: 700;
   letter-spacing: 0.12em;
+}
+
+.p-my-wish-recap {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-warm);
+  border: 1px dashed var(--ink-border-strong);
+  font-size: 0.88rem;
+  color: var(--ink-mid);
+  text-align: center;
+}
+
+.p-my-wish-recap strong {
+  color: var(--ink-deep);
+}
+
+.p-task-save-bar {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
 }
 
 /* ==========================================================================
@@ -1629,17 +1675,15 @@ textarea {
     flex-shrink: 0;
   }
 
-  #help-btn span,
-  #open-join-room-btn span {
+  #help-btn span {
     display: none;
   }
 
-  #help-btn,
-  #open-join-room-btn {
+  #help-btn {
     padding: 8px 10px;
   }
 
-  #passplay-btn {
+  #manual-link-btn {
     padding: 7px 11px;
     font-size: 0.82rem;
   }

@@ -29,7 +29,7 @@
     referrerpolicy="no-referrer"
   ></script>
 
-  <link rel="stylesheet" href="css/style.css?v=20261226d" />
+  <link rel="stylesheet" href="css/style.css?v=20261226l" />
 </head>
 <body>
   <!-- 水墨山水背景裝飾 -->
@@ -57,17 +57,13 @@
       </a>
 
       <nav class="header-actions" id="host-header-actions" aria-label="頂部功能選單">
+        <a href="manual.html" class="btn btn-neon-outline" id="manual-link-btn">
+          <i class="fa-solid fa-book-open-reader"></i>
+          <span>使用說明書</span>
+        </a>
         <button id="help-btn" class="btn btn-glass" type="button" aria-label="遊戲規則">
           <i class="fa-solid fa-circle-question"></i>
           <span>遊戲規則</span>
-        </button>
-        <button id="open-join-room-btn" class="btn btn-glass" type="button" aria-label="加入房間">
-          <i class="fa-solid fa-right-to-bracket"></i>
-          <span>加入房間</span>
-        </button>
-        <button id="passplay-btn" class="btn btn-neon-outline" type="button">
-          <i class="fa-solid fa-tablet-screen-button"></i>
-          <span>同桌大屏</span>
         </button>
       </nav>
     </div>
@@ -102,6 +98,11 @@
                 <i class="fa-solid fa-qrcode"></i>
                 <span>輸入房號加入</span>
               </button>
+              <label class="btn btn-glass btn-lg" for="hero-import-json-input">
+                <i class="fa-solid fa-file-import"></i>
+                <span>匯入房間檔</span>
+                <input type="file" id="hero-import-json-input" accept="application/json,.json" class="hidden" />
+              </label>
             </div>
 
             <div class="hero-features">
@@ -203,9 +204,21 @@
       <!-- 主控端管理與資料可攜列 -->
       <div class="host-toolbar">
         <div class="host-toolbar-left">
-          <button id="toggle-privacy-names-btn" class="btn btn-glass btn-sm" type="button">
+          <button id="toggle-antipeek-btn" class="btn btn-neon-outline btn-sm" type="button">
+            <i class="fa-solid fa-user-shield"></i>
+            <span>防偷窺：開啟</span>
+          </button>
+          <button id="toggle-lock-wishes-btn" class="btn btn-neon-outline btn-sm" type="button">
+            <i class="fa-solid fa-lock-open"></i>
+            <span>鎖定心願</span>
+          </button>
+          <button id="toggle-privacy-names-btn" class="btn btn-glass btn-sm hidden" type="button">
             <i class="fa-solid fa-eye"></i>
             <span>顯示心願明細</span>
+          </button>
+          <button id="copy-host-resume-btn" class="btn btn-glass btn-sm" type="button" title="複製連結存到 LINE，換電腦打開即可繼續這場派對">
+            <i class="fa-solid fa-link"></i>
+            <span>複製換機接續連結</span>
           </button>
           <button id="export-json-btn" class="btn btn-glass btn-sm" type="button">
             <i class="fa-solid fa-file-export"></i>
@@ -219,8 +232,8 @@
         </div>
         <div class="host-toolbar-right">
           <button id="reset-room-btn" class="btn btn-danger-outline btn-sm" type="button">
-            <i class="fa-solid fa-rotate-left"></i>
-            <span>重置房間</span>
+            <i class="fa-solid fa-broom"></i>
+            <span>一鍵清除重設</span>
           </button>
         </div>
       </div>
@@ -247,7 +260,7 @@
                   type="text"
                   id="player-name-input"
                   class="dark-input"
-                  placeholder="例如：小魚、秋老虎"
+                  placeholder="例如：快樂鯉魚、秋老虎"
                   maxlength="20"
                   required
                 />
@@ -349,6 +362,10 @@
                 <i class="fa-solid fa-dice"></i>
                 <span>開始配對抽籤</span>
               </button>
+              <button id="insert-latecomers-btn" class="btn btn-neon-outline btn-sm hidden" type="button">
+                <i class="fa-solid fa-user-plus"></i>
+                <span>安插新加入玩家</span>
+              </button>
               <button id="copy-all-tasks-btn" class="btn btn-glass btn-sm" type="button">
                 <i class="fa-regular fa-copy"></i>
                 <span>複製任務清單</span>
@@ -358,7 +375,7 @@
 
           <p class="phase-desc">
             <i class="fa-solid fa-user-secret"></i>
-            系統會將所有心願隨機錯排（保證不會抽到自己！）。配對完成後，已掃碼連線的手機端會即時收到自己的專屬秘密任務卡。
+            系統會將所有心願隨機錯排（保證不會抽到自己！）。配對完成後，已連線的手機會即時收到自己的專屬秘密任務；若有人中途退出，刪除該玩家會自動替其他玩家遞補接軌！
           </p>
 
           <div id="pairing-cards-grid" class="pairing-grid">
@@ -453,10 +470,25 @@
 
         <div id="p-submitted-banner" class="p-submitted-banner hidden">
           <i class="fa-solid fa-circle-check"></i>
-          <div>
+          <div class="p-submitted-body">
             <strong>已傳送至大屏！</strong>
             <p id="p-submitted-summary"></p>
           </div>
+          <div id="p-submitted-actions" class="p-submitted-actions">
+            <button id="p-edit-wish-btn" class="btn btn-glass btn-xs" type="button">
+              <i class="fa-solid fa-pen"></i>
+              <span>修改</span>
+            </button>
+            <button id="p-delete-wish-btn" class="btn btn-danger-outline btn-xs" type="button">
+              <i class="fa-solid fa-trash"></i>
+              <span>刪除</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="p-locked-banner" class="p-locked-banner hidden">
+          <i class="fa-solid fa-lock"></i>
+          <span>主辦者已鎖定心願，目前無法再修改或刪除。</span>
         </div>
 
         <form id="p-wish-form" class="stacked-form">
@@ -528,6 +560,13 @@
           </span>
         </div>
         <div id="p-task-content" class="p-task-content"></div>
+        <div id="p-my-wish-recap" class="p-my-wish-recap hidden"></div>
+        <div class="p-task-save-bar">
+          <button id="p-copy-task-link-btn" class="btn btn-neon-outline btn-sm" type="button">
+            <i class="fa-solid fa-bookmark"></i>
+            <span>複製專屬任務連結（存到 LINE 防忘記）</span>
+          </button>
+        </div>
       </div>
 
       <!-- 參與者階段 3：現場開箱同步看板 -->
@@ -740,8 +779,8 @@
     <span id="toast-message"></span>
   </div>
 
-  <script src="js/zhuyin-data.js?v=20261226f"></script>
-  <script src="js/realtime.js?v=20261226b"></script>
-  <script src="js/app.js?v=20261226b"></script>
+  <script src="js/zhuyin-data.js?v=20261226k"></script>
+  <script src="js/realtime.js?v=20261226k"></script>
+  <script src="js/app.js?v=20261226k"></script>
 </body>
 </html>

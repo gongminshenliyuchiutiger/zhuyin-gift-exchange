@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>主辦者使用說明書 | 注音驚喜製造所</title>
+  <meta name="description" content="注音驚喜製造所完整使用說明書與滑鼠點按互動教學動畫，協助主辦者輕鬆主持交換禮物派對。" />
+
+  <!-- Font Awesome 6.5.1 CDN -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <!-- Google Fonts: 繁體中文書法體 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@500;700;900&display=swap"
+    rel="stylesheet"
+  />
+
+  <link rel="stylesheet" href="css/style.css?v=20261226l" />
+  <style>
+    .manual-hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .manual-hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.7rem, 3.6vw, 2.4rem);
+    }
+
+    .manual-hero p {
+      margin: 0;
+      color: var(--ink-mid);
+      font-size: 1rem;
+    }
+
+    /* 教學動畫步驟導覽 */
+    .demo-step-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+      justify-content: center;
+    }
+
+    .demo-step-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ink-deep);
+      background: var(--paper-base);
+      color: var(--ink-deep);
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .demo-step-btn.active {
+      background: var(--seal-red);
+      color: var(--paper-base);
+      border-color: var(--ink-deep);
+      box-shadow: 0 2px 0 var(--ink-deep);
+    }
+
+    /* 互動模擬舞臺 */
+    .demo-stage-wrap {
+      display: grid;
+      grid-template-columns: 1.2fr 0.9fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    .sim-screen {
+      position: relative;
+      min-height: 310px;
+      border-radius: var(--radius-md);
+      border: 2px solid var(--ink-deep);
+      background: var(--paper-base);
+      padding: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: inset 0 0 24px rgba(28, 28, 30, 0.06);
+    }
+
+    .sim-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed var(--ink-border);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--ink-mid);
+    }
+
+    .sim-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding-block: 16px;
+      text-align: center;
+    }
+
+    .sim-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: 2px solid var(--ink-deep);
+      background: var(--ink-deep);
+      color: var(--paper-base);
+      font-weight: 700;
+      font-size: 0.96rem;
+      transition: transform 0.14s ease, background 0.14s ease;
+    }
+
+    .sim-btn.is-red {
+      background: var(--seal-red);
+    }
+
+    .sim-btn.is-pressed {
+      transform: scale(0.92);
+      background: var(--seal-red);
+    }
+
+    .sim-input-mock {
+      width: 100%;
+      max-width: 280px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1.5px solid var(--ink-deep);
+      background: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-align: left;
+      min-height: 40px;
+    }
+
+    .sim-result-box {
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1.5px solid var(--ink-jade);
+      background: rgba(42, 99, 93, 0.1);
+      color: var(--ink-jade);
+      font-weight: 700;
+      font-size: 0.92rem;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: all 0.3s ease;
+    }
+
+    .sim-result-box.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sim-qr-mock {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--ink-deep);
+      background: #ffffff;
+      font-size: 0.86rem;
+      opacity: 0;
+      transform: scale(0.9);
+      transition: all 0.3s ease;
+    }
+
+    .sim-qr-mock.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .sim-qr-mock i {
+      font-size: 2.3rem;
+      color: var(--ink-deep);
+    }
+
+    /* 模擬滑鼠游標與點按水波紋 */
+    .sim-cursor {
+      position: absolute;
+      left: 24px;
+      top: 24px;
+      z-index: 20;
+      font-size: 1.45rem;
+      color: var(--seal-red);
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28));
+      pointer-events: none;
+      transition: left 0.75s cubic-bezier(0.22, 1, 0.36, 1), top 0.75s cubic-bezier(0.22, 1, 0.36, 1), transform 0.12s ease;
+    }
+
+    .sim-cursor.clicking {
+      transform: scale(0.82);
+    }
+
+    .click-ripple {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2.5px solid var(--seal-red);
+      pointer-events: none;
+      z-index: 19;
+      transform: translate(-50%, -50%) scale(0.4);
+      opacity: 0;
+    }
+
+    .click-ripple.active {
+      animation: ripplePop 0.55s ease-out forwards;
+    }
+
+    @keyframes ripplePop {
+      0% {
+        opacity: 0.95;
+        transform: translate(-50%, -50%) scale(0.4);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(2.4);
+      }
+    }
+
+    .sim-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--ink-border);
+    }
+
+    .sim-controls-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .step-explain-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .step-explain-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 6px;
+      background: var(--seal-red);
+      color: var(--paper-base);
+      font-size: 0.84rem;
+      font-weight: 700;
+      width: fit-content;
+    }
+
+    .step-explain-card h2 {
+      margin: 8px 0 6px;
+      font-size: 1.35rem;
+    }
+
+    .step-explain-list {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--ink-mid);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.95rem;
+    }
+
+    /* FAQ 卡片 */
+    .faq-grid {
+      margin-top: 26px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+
+    .faq-card {
+      padding: 18px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid var(--ink-deep);
+      background: var(--paper-card);
+      box-shadow: var(--shadow-ink);
+    }
+
+    .faq-card h3 {
+      margin: 0 0 8px;
+      font-size: 1.04rem;
+      color: var(--seal-red);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .faq-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--ink-mid);
+    }
+
+    @media (max-width: 860px) {
+      .demo-stage-wrap {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 水墨山水背景裝飾 -->
+  <div class="ink-landscape-bg" aria-hidden="true">
+    <svg viewBox="0 0 1440 420" preserveAspectRatio="none" class="ink-mountains-svg" xmlns="http://www.w3.org/2000/svg">
+      <path d="M0,420 L0,270 Q180,150 360,250 T720,210 T1080,260 T1440,190 L1440,420 Z" fill="rgba(28, 28, 30, 0.045)"/>
+      <path d="M0,420 L0,320 Q240,210 480,300 T960,270 T1440,310 L1440,420 Z" fill="rgba(28, 28, 30, 0.07)"/>
+    </svg>
+  </div>
+
+  <!-- 頂部導覽列 -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-badge" aria-hidden="true">
+          <i class="fa-solid fa-cubes"></i>
+        </span>
+        <div class="brand-text">
+          <span class="brand-title">注音驚喜製造所</span>
+          <span class="brand-sub">BOPOMOFO PARTY</span>
+        </div>
+      </a>
+
+      <nav class="header-actions" aria-label="說明書導覽">
+        <a href="index.html" class="btn btn-aurora btn-sm">
+          <i class="fa-solid fa-house"></i>
+          <span>返回開始派對</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="manual-hero">
+      <h1><i class="fa-solid fa-book-open-reader"></i> 主辦者使用說明書</h1>
+      <p>跟著下方互動滑鼠點按動畫，一分鐘學會主持「注音交換禮物派對」！</p>
+    </section>
+
+    <!-- 步驟切換按鈕 -->
+    <div class="demo-step-nav" id="demo-step-nav">
+      <button type="button" class="demo-step-btn active" data-step="0">
+        <i class="fa-solid fa-1"></i> 開房與掃碼
+      </button>
+      <button type="button" class="demo-step-btn" data-step="1">
+        <i class="fa-solid fa-2"></i> 寫心願轉注音
+      </button>
+      <button type="button" class="demo-step-btn" data-step="2">
+        <i class="fa-solid fa-3"></i> 防偷窺抽籤
+      </button>
+      <button type="button" class="demo-step-btn" data-step="3">
+        <i class="fa-solid fa-4"></i> 跨週換機接續
+      </button>
+      <button type="button" class="demo-step-btn" data-step="4">
+        <i class="fa-solid fa-5"></i> 現場猜謎開箱
+      </button>
+    </div>
+
+    <!-- 互動動畫教學舞臺 -->
+    <section class="glass-card">
+      <div class="demo-stage-wrap">
+        <!-- 左側：滑鼠點按模擬螢幕 -->
+        <div class="sim-screen" id="sim-screen">
+          <div class="sim-topbar">
+            <span><i class="fa-solid fa-desktop"></i> 畫面操作模擬演示</span>
+            <span id="sim-role-tag">主辦者大屏</span>
+          </div>
+
+          <!-- 模擬游標與水波紋 -->
+          <div class="sim-cursor" id="sim-cursor" aria-hidden="true">
+            <i class="fa-solid fa-arrow-pointer"></i>
+          </div>
+          <div class="click-ripple" id="click-ripple" aria-hidden="true"></div>
+
+          <div class="sim-body" id="sim-body"></div>
+
+          <div class="sim-controls">
+            <button type="button" id="sim-play-toggle" class="btn btn-glass btn-xs">
+              <i class="fa-solid fa-pause"></i>
+              <span>暫停輪播</span>
+            </button>
+            <div class="sim-controls-right">
+              <button type="button" id="sim-prev-btn" class="btn btn-glass btn-xs">
+                <i class="fa-solid fa-chevron-left"></i> 上一步
+              </button>
+              <button type="button" id="sim-replay-btn" class="btn btn-neon-outline btn-xs">
+                <i class="fa-solid fa-rotate-right"></i> 重播點按
+              </button>
+              <button type="button" id="sim-next-btn" class="btn btn-glass btn-xs">
+                下一步 <i class="fa-solid fa-chevron-right"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右側：文字步驟說明 -->
+        <div class="step-explain-card">
+          <div>
+            <span class="step-explain-badge" id="explain-badge">步驟 1 / 5</span>
+            <h2 id="explain-title">開啟大屏派對房 × 掃碼直連</h2>
+            <ul class="step-explain-list" id="explain-list"></ul>
+          </div>
+          <a href="index.html" class="btn btn-aurora btn-full">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>前往首頁開啟派對房</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 主辦者突發狀況處理指南 -->
+    <section class="faq-grid" aria-label="常見突發狀況處理">
+      <article class="faq-card">
+        <h3><i class="fa-solid fa-user-plus"></i> 中途有人想加入？</h3>
+        <p>大屏點「已鎖定（點此解鎖）」讓新朋友送出心願後，到「2. 配對抽籤」按「安插新加入玩家」，系統會無痛插入，不打亂其他人！</p>
+      </article>
+      <article class="faq-card">
+        <h3><i class="fa-solid fa-user-minus"></i> 中途有人退出？</h3>
+        <p>在清單按兩下該玩家右上角的刪除鍵，系統會自動幫原本要送禮給他的朋友「遞補接軌」給下一位，整場派對依然完美成局。</p>
+      </article>
+      <article class="faq-card">
+        <h3><i class="fa-solid fa-laptop"></i> 抽完籤隔幾週／換電腦開箱？</h3>
+        <p>抽籤完點「複製換機接續連結」或「匯出 JSON」存進 LINE Keep，聚會當天在另一臺電腦打開連結或匯入檔案就能繼續開箱！</p>
+      </article>
+      <article class="faq-card">
+        <h3><i class="fa-solid fa-user-shield"></i> 主持人會不會偷看到？</h3>
+        <p>大屏預設開啟「防偷窺」保護！所有配對與禮物明文都會在大屏上加密隱藏，主持人自己也能安心一起玩。</p>
+      </article>
+    </section>
+  </main>
+
+  <!-- 頁尾 -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-social">
+        <a
+          href="https://www.facebook.com/happyliyuchilltiger/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="fb-link"
+          aria-label="快樂鯉魚秋老虎 Facebook 粉絲專頁"
+        >
+          <i class="fa-brands fa-facebook"></i>
+          <span>快樂鯉魚秋老虎</span>
+          <i class="fa-solid fa-arrow-up-right-from-square external-icon"></i>
+        </a>
+      </div>
+      <p class="copyright">
+        Copyright &copy; Liyuchiutiger Gongminshen
+      </p>
+    </div>
+  </footer>
+
+  <!-- 左下角可拖曳、懸停霓虹彩色發光抖動吉祥物 -->
+  <div
+    id="mascot-container"
+    class="mascot-container"
+    role="button"
+    tabindex="0"
+    aria-label="快樂鯉魚秋老虎吉祥物（可拖曳移動到任何地方）"
+    title="拖曳我可以移動到任何地方"
+  >
+    <img
+      src="image/LiyuChillGuy.svg"
+      alt="快樂鯉魚秋老虎吉祥物"
+      class="mascot-img"
+      draggable="false"
+      onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+    />
+    <div class="mascot-fallback hidden" aria-hidden="true">
+      <i class="fa-solid fa-fish"></i>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STEPS = [
+        {
+          badge: '步驟 1 / 5',
+          role: '主辦者大屏',
+          title: '開啟大屏派對房 × 掃碼直連',
+          points: [
+            '在首頁點擊「開啟大屏派對房」，設定房間名稱與禮物預算。',
+            '畫面右下角會出現「掃碼懸浮球」，點擊即可展開無遮罩 QR Code。',
+            '所有朋友用手機掃描 QR Code（或輸入 6 碼房號）即可即時連線，完全免註冊！'
+          ],
+          renderSim: () => `
+            <button type="button" class="sim-btn" id="sim-target-btn">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>開啟大屏派對房</span>
+            </button>
+            <div class="sim-qr-mock" id="sim-result">
+              <i class="fa-solid fa-qrcode"></i>
+              <div style="text-align:left;">
+                <div><strong>房號：8A2K9P</strong></div>
+                <div style="font-size:0.78rem; color:#434347;">手機掃碼即可即時連線</div>
+              </div>
+            </div>
+          `
+        },
+        {
+          badge: '步驟 2 / 5',
+          role: '參與者手機端',
+          title: '寫心願自動轉注音 ＋ 虛擬鍵盤',
+          points: [
+            '朋友在手機輸入想收到的禮物（例如「保溫杯」），系統自動轉成「ㄅ ㄨ ㄅ」。',
+            '也可展開內建「注音鍵盤」自由微調密碼，點選送出即刻傳到大屏。',
+            '在主辦者鎖定心願前，玩家都能隨時「修改」或「刪除」自己的心願。'
+          ],
+          renderSim: () => `
+            <div class="sim-input-mock" id="sim-input-text">心願：保溫杯　→　ㄅ ㄨ ㄅ</div>
+            <button type="button" class="sim-btn is-red" id="sim-target-btn">
+              <i class="fa-solid fa-paper-plane"></i>
+              <span>送出心願給大屏</span>
+            </button>
+            <div class="sim-result-box" id="sim-result">
+              <i class="fa-solid fa-circle-check"></i> 已傳送至大屏！注音密碼「ㄅ ㄨ ㄅ」
+            </div>
+          `
+        },
+        {
+          badge: '步驟 3 / 5',
+          role: '主辦者大屏',
+          title: '防偷窺抽籤 × 專屬秘密任務卡',
+          points: [
+            '收齊心願後點擊「開始配對抽籤」，系統自動隨機錯排（保證不抽到自己）。',
+            '大屏預設開啟「防偷窺」，只顯示已加密狀態，主持人也能安心一起玩！',
+            '每位手機端即時收到自己的秘密任務，並可點「複製專屬任務連結」存進 LINE。'
+          ],
+          renderSim: () => `
+            <button type="button" class="sim-btn" id="sim-target-btn">
+              <i class="fa-solid fa-dice"></i>
+              <span>開始配對抽籤</span>
+            </button>
+            <div class="sim-result-box" id="sim-result">
+              <i class="fa-solid fa-user-secret"></i>
+              大屏：全部已加密 ｜ 手機：收到「送給 小美（ㄇ ㄎ ㄅ）」
+            </div>
+          `
+        },
+        {
+          badge: '步驟 4 / 5',
+          role: '跨週換機必看',
+          title: '複製換機接續連結 ／ 匯出 JSON',
+          points: [
+            '如果今天先抽籤、兩週後聚會才要換另一臺筆電開箱，不用擔心！',
+            '點擊工具列「複製換機接續連結」（或「匯出 JSON」），存到自己的 LINE Keep。',
+            '聚會當天在任何電腦點開該連結或匯入檔案，100% 無縫還原整場派對！'
+          ],
+          renderSim: () => `
+            <button type="button" class="sim-btn" id="sim-target-btn">
+              <i class="fa-solid fa-link"></i>
+              <span>複製換機接續連結</span>
+            </button>
+            <div class="sim-result-box" id="sim-result">
+              <i class="fa-solid fa-bookmark"></i>
+              已複製接續連結！換任何電腦打開即可繼續派對
+            </div>
+          `
+        },
+        {
+          badge: '步驟 5 / 5',
+          role: '聚會現場',
+          title: '現場猜謎開箱，揭曉驚喜謎底！',
+          points: [
+            '聚會當天切至「3. 猜謎開箱」，大屏依序展示每份禮物的注音密碼。',
+            '先讓大家一起猜猜裡面是什麼、又是誰許的願望，炒熱現場氣氛！',
+            '猜完後按下「開箱揭曉」，全場與手機同步公佈許願者與謎底禮物！'
+          ],
+          renderSim: () => `
+            <div class="sim-input-mock" style="text-align:center; color:#a93226;">
+              謎題注音：「ㄅ ㄨ ㄅ」是誰的願望？
+            </div>
+            <button type="button" class="sim-btn is-red" id="sim-target-btn">
+              <i class="fa-solid fa-box-open"></i>
+              <span>開箱揭曉</span>
+            </button>
+            <div class="sim-result-box" id="sim-result">
+              <i class="fa-solid fa-gift"></i>
+              許願者：快樂鯉魚 ｜ 謎底禮物：保溫杯！
+            </div>
+          `
+        }
+      ];
+
+      let currentStep = 0;
+      let autoPlay = true;
+      let animTimers = [];
+      let cycleTimer = null;
+
+      const els = {
+        navBtns: document.querySelectorAll('.demo-step-btn'),
+        simScreen: document.getElementById('sim-screen'),
+        simBody: document.getElementById('sim-body'),
+        simRoleTag: document.getElementById('sim-role-tag'),
+        simCursor: document.getElementById('sim-cursor'),
+        clickRipple: document.getElementById('click-ripple'),
+        playToggle: document.getElementById('sim-play-toggle'),
+        prevBtn: document.getElementById('sim-prev-btn'),
+        nextBtn: document.getElementById('sim-next-btn'),
+        replayBtn: document.getElementById('sim-replay-btn'),
+        explainBadge: document.getElementById('explain-badge'),
+        explainTitle: document.getElementById('explain-title'),
+        explainList: document.getElementById('explain-list'),
+        mascotContainer: document.getElementById('mascot-container')
+      };
+
+      function clearAnimTimers() {
+        animTimers.forEach((t) => clearTimeout(t));
+        animTimers = [];
+        clearTimeout(cycleTimer);
+      }
+
+      function runStepAnimation(idx) {
+        clearAnimTimers();
+        currentStep = (idx + STEPS.length) % STEPS.length;
+        const step = STEPS[currentStep];
+
+        els.navBtns.forEach((b, i) => b.classList.toggle('active', i === currentStep));
+        els.simRoleTag.textContent = step.role;
+        els.explainBadge.textContent = step.badge;
+        els.explainTitle.textContent = step.title;
+        els.explainList.innerHTML = step.points.map((p) => `<li>${p}</li>`).join('');
+        els.simBody.innerHTML = step.renderSim();
+
+        // 重置游標到左上角起始點
+        els.simCursor.classList.remove('clicking');
+        els.clickRipple.classList.remove('active');
+        els.simCursor.style.left = '26px';
+        els.simCursor.style.top = '48px';
+
+        // 步驟 1: 游標移動至按鈕中心
+        animTimers.push(setTimeout(() => {
+          const btn = document.getElementById('sim-target-btn');
+          if (!btn) return;
+          const screenRect = els.simScreen.getBoundingClientRect();
+          const btnRect = btn.getBoundingClientRect();
+          const targetX = btnRect.left - screenRect.left + btnRect.width * 0.55;
+          const targetY = btnRect.top - screenRect.top + btnRect.height * 0.55;
+          els.simCursor.style.left = `${targetX}px`;
+          els.simCursor.style.top = `${targetY}px`;
+        }, 320));
+
+        // 步驟 2: 模擬點按動作與水波紋
+        animTimers.push(setTimeout(() => {
+          const btn = document.getElementById('sim-target-btn');
+          const res = document.getElementById('sim-result');
+          if (btn) btn.classList.add('is-pressed');
+          els.simCursor.classList.add('clicking');
+          els.clickRipple.style.left = els.simCursor.style.left;
+          els.clickRipple.style.top = els.simCursor.style.top;
+          els.clickRipple.classList.add('active');
+          if (res) res.classList.add('show');
+        }, 1220));
+
+        // 步驟 3: 放開按鈕
+        animTimers.push(setTimeout(() => {
+          const btn = document.getElementById('sim-target-btn');
+          if (btn) btn.classList.remove('is-pressed');
+          els.simCursor.classList.remove('clicking');
+        }, 1480));
+
+        // 自動切換下一步
+        if (autoPlay) {
+          cycleTimer = setTimeout(() => {
+            runStepAnimation(currentStep + 1);
+          }, 4200);
+        }
+      }
+
+      els.navBtns.forEach((btn) => {
+        btn.addEventListener('click', () => runStepAnimation(Number(btn.dataset.step)));
+      });
+      els.prevBtn.addEventListener('click', () => runStepAnimation(currentStep - 1));
+      els.nextBtn.addEventListener('click', () => runStepAnimation(currentStep + 1));
+      els.replayBtn.addEventListener('click', () => runStepAnimation(currentStep));
+
+      els.playToggle.addEventListener('click', () => {
+        autoPlay = !autoPlay;
+        els.playToggle.innerHTML = autoPlay
+          ? '<i class="fa-solid fa-pause"></i><span>暫停輪播</span>'
+          : '<i class="fa-solid fa-play"></i><span>繼續輪播</span>';
+        if (autoPlay) {
+          runStepAnimation(currentStep);
+        } else {
+          clearTimeout(cycleTimer);
+        }
+      });
+
+      // 吉祥物拖曳
+      const mascot = els.mascotContainer;
+      let isDown = false;
+      let sx = 0;
+      let sy = 0;
+      let ox = 0;
+      let oy = 0;
+      mascot.addEventListener('pointerdown', (e) => {
+        isDown = true;
+        const r = mascot.getBoundingClientRect();
+        ox = r.left;
+        oy = r.top;
+        sx = e.clientX;
+        sy = e.clientY;
+        mascot.style.left = `${ox}px`;
+        mascot.style.top = `${oy}px`;
+        mascot.style.bottom = 'auto';
+        mascot.classList.add('dragging');
+        mascot.setPointerCapture(e.pointerId);
+      });
+      mascot.addEventListener('pointermove', (e) => {
+        if (!isDown) return;
+        const r = mascot.getBoundingClientRect();
+        const nx = Math.min(Math.max(0, ox + e.clientX - sx), Math.max(0, window.innerWidth - r.width));
+        const ny = Math.min(Math.max(0, oy + e.clientY - sy), Math.max(0, window.innerHeight - r.height));
+        mascot.style.left = `${nx}px`;
+        mascot.style.top = `${ny}px`;
+      });
+      const stopMascot = (e) => {
+        if (!isDown) return;
+        isDown = false;
+        mascot.classList.remove('dragging');
+        if (mascot.hasPointerCapture(e.pointerId)) mascot.releasePointerCapture(e.pointerId);
+      };
+      mascot.addEventListener('pointerup', stopMascot);
+      mascot.addEventListener('pointercancel', stopMascot);
+
+      runStepAnimation(0);
+    })();
+  </script>
+</body>
+</html>

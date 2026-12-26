@@ -21,7 +21,7 @@ window.ZHUYIN_CHARS = [
 ];
 
 window.DEMO_PLAYERS = [
-  { name: '小魚', gift: '保溫杯', zhuyin: 'ㄅ ㄨ ㄅ' },
+  { name: '快樂鯉魚', gift: '保溫杯', zhuyin: 'ㄅ ㄨ ㄅ' },
   { name: '秋老虎', gift: '香氛蠟燭', zhuyin: 'ㄒ ㄈ ㄌ ㄓ' },
   { name: '阿明', gift: '無線滑鼠', zhuyin: 'ㄨ ㄒ ㄏ ㄕ' },
   { name: '小美', gift: '馬克杯', zhuyin: 'ㄇ ㄎ ㄅ' }

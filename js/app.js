@@ -8,8 +8,10 @@
   const createRealtimeEngine = window.createRealtimeEngine;
 
   const HOST_STORAGE_PREFIX = 'bopomofo_host_room_v2_';
+  const LAST_HOST_ROOM_KEY = 'bopomofo_last_host_code';
   const CLIENT_ID_KEY = 'bopomofo_client_pid';
   const CLIENT_NAME_KEY = 'bopomofo_client_name';
+  const CLIENT_GIFT_KEY = 'bopomofo_client_gift';
 
   // 判斷執行角色：無 ?host= 為大屏主控端，有 ?host= 為手機參與者端
   const urlParams = new URLSearchParams(window.location.search);
@@ -21,6 +23,7 @@
     teaserFlipped: false,
     currentRoom: null,
     activePhase: 'wishes',
+    antiPeek: true,
     showWishDetails: false,
     qrLarge: false,
     qrCustomBaseUrl: '',
@@ -48,10 +51,9 @@
 
     // 頂部與彈窗
     helpBtn: document.getElementById('help-btn'),
-    passplayBtn: document.getElementById('passplay-btn'),
     openCreateRoomBtn: document.getElementById('open-create-room-btn'),
-    openJoinRoomBtn: document.getElementById('open-join-room-btn'),
     heroJoinRoomBtn: document.getElementById('hero-join-room-btn'),
+    heroImportJsonInput: document.getElementById('hero-import-json-input'),
     createRoomForm: document.getElementById('create-room-form'),
     createRoomName: document.getElementById('create-room-name'),
     createRoomBudget: document.getElementById('create-room-budget'),
@@ -77,7 +79,10 @@
     copyRoomCodeBtn: document.getElementById('copy-room-code-btn'),
     phaseSteps: document.querySelectorAll('.phase-step'),
     phasePanels: document.querySelectorAll('.phase-panel'),
+    toggleLockWishesBtn: document.getElementById('toggle-lock-wishes-btn'),
+    toggleAntipeekBtn: document.getElementById('toggle-antipeek-btn'),
     togglePrivacyNamesBtn: document.getElementById('toggle-privacy-names-btn'),
+    copyHostResumeBtn: document.getElementById('copy-host-resume-btn'),
     exportJsonBtn: document.getElementById('export-json-btn'),
     importJsonInput: document.getElementById('import-json-input'),
     resetRoomBtn: document.getElementById('reset-room-btn'),
@@ -100,6 +105,7 @@
 
     // 主控端階段二 & 三
     runPairingBtn: document.getElementById('run-pairing-btn'),
+    insertLatecomersBtn: document.getElementById('insert-latecomers-btn'),
     copyAllTasksBtn: document.getElementById('copy-all-tasks-btn'),
     pairingCardsGrid: document.getElementById('pairing-cards-grid'),
     revealAllGiftsBtn: document.getElementById('reveal-all-gifts-btn'),
@@ -133,6 +139,10 @@
     pRoomBudget: document.getElementById('p-room-budget'),
     pSubmittedBanner: document.getElementById('p-submitted-banner'),
     pSubmittedSummary: document.getElementById('p-submitted-summary'),
+    pSubmittedActions: document.getElementById('p-submitted-actions'),
+    pEditWishBtn: document.getElementById('p-edit-wish-btn'),
+    pDeleteWishBtn: document.getElementById('p-delete-wish-btn'),
+    pLockedBanner: document.getElementById('p-locked-banner'),
     pWishForm: document.getElementById('p-wish-form'),
     pGiftInput: document.getElementById('p-gift-input'),
     pZhuyinInput: document.getElementById('p-zhuyin-input'),
@@ -144,6 +154,8 @@
     pKbClearBtn: document.getElementById('p-kb-clear-btn'),
     pTaskCard: document.getElementById('p-task-card'),
     pTaskContent: document.getElementById('p-task-content'),
+    pMyWishRecap: document.getElementById('p-my-wish-recap'),
+    pCopyTaskLinkBtn: document.getElementById('p-copy-task-link-btn'),
     pUnboxCard: document.getElementById('p-unbox-card'),
     pUnboxList: document.getElementById('p-unbox-list'),
 
@@ -237,6 +249,27 @@
     } catch {
       return null;
     }
+  }
+
+  function encodeJsonToBase64Url(obj) {
+    const json = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(json);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeJsonFromBase64Url(str) {
+    const base64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = base64.length % 4 === 0 ? '' : '='.repeat(4 - (base64.length % 4));
+    const binary = atob(base64 + pad);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i += 1) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
   }
 
   // --------------------------------------------------------------------------
@@ -407,14 +440,18 @@
 
   function updateConnBadge(badgeEl, textEl, status) {
     badgeEl.classList.remove('conn-connected', 'conn-connecting', 'conn-disconnected');
+    const iconEl = badgeEl.querySelector('i');
     if (status === 'connected') {
       badgeEl.classList.add('conn-connected');
+      if (iconEl) iconEl.className = 'fa-solid fa-circle-check';
       textEl.textContent = '已即時連線';
     } else if (status === 'disconnected') {
       badgeEl.classList.add('conn-disconnected');
+      if (iconEl) iconEl.className = 'fa-solid fa-triangle-exclamation';
       textEl.textContent = '已斷線';
     } else {
       badgeEl.classList.add('conn-connecting');
+      if (iconEl) iconEl.className = 'fa-solid fa-spinner fa-spin';
       textEl.textContent = '連線中';
     }
   }
@@ -430,6 +467,7 @@
         name: room.name,
         budget: room.budget,
         phase: room.phase || 'wishes',
+        wishesLocked: Boolean(room.wishesLocked),
         wishes: room.wishes.map((w) => ({
           participantId: w.participantId || '',
           name: w.name,
@@ -638,6 +676,10 @@
           state.processedMsgIds.delete(first);
         }
 
+        if (room.wishesLocked) {
+          return { msgId: data.msgId, version: room.version, locked: true };
+        }
+
         const cleanName = String(data.name || '').trim().slice(0, 20);
         const cleanGift = String(data.gift || '').trim().slice(0, 30);
         const cleanZhuyin = String(data.zhuyin || '').trim().slice(0, 30);
@@ -649,24 +691,32 @@
           );
           if (existIdx >= 0) {
             room.wishes[existIdx] = { participantId: pid, name: cleanName, gift: cleanGift, zhuyin: cleanZhuyin };
+            showToast(`「${cleanName}」已更新心願盲盒！`);
           } else if (room.wishes.length < 30) {
             room.wishes.push({ participantId: pid, name: cleanName, gift: cleanGift, zhuyin: cleanZhuyin });
+            showToast(`收到「${cleanName}」傳來的心願盲盒！`);
           }
           commitHostStateAndBroadcast();
           renderWishes();
-          showToast(`收到「${cleanName}」傳來的心願盲盒！`);
         }
         return { msgId: data.msgId, version: room.version };
       },
       onHostWdel: (data) => {
         const room = state.currentRoom;
         if (!room || !data?.msgId) return null;
+        if (room.wishesLocked) {
+          return { msgId: data.msgId, version: room.version, locked: true };
+        }
         if (!state.processedMsgIds.has(data.msgId)) {
           state.processedMsgIds.add(data.msgId);
           const pid = String(data.participantId || '');
+          const before = room.wishes.length;
           room.wishes = room.wishes.filter((w) => w.participantId !== pid);
-          commitHostStateAndBroadcast();
-          renderWishes();
+          if (room.wishes.length !== before) {
+            commitHostStateAndBroadcast();
+            renderWishes();
+            showToast('一位玩家已刪除自己的心願');
+          }
         }
         return { msgId: data.msgId, version: room.version };
       }
@@ -675,14 +725,26 @@
     await state.realtime.connect();
   }
 
+  function updateLockWishesUI() {
+    const locked = Boolean(state.currentRoom?.wishesLocked);
+    els.toggleLockWishesBtn.innerHTML = locked
+      ? '<i class="fa-solid fa-lock"></i><span>已鎖定（點此解鎖）</span>'
+      : '<i class="fa-solid fa-lock-open"></i><span>鎖定心願</span>';
+    els.toggleLockWishesBtn.classList.toggle('btn-danger-outline', locked);
+    els.toggleLockWishesBtn.classList.toggle('btn-neon-outline', !locked);
+  }
+
   async function enterHostRoom(room) {
     state.currentRoom = room;
     saveHostRoom(room);
+    try { localStorage.setItem(LAST_HOST_ROOM_KEY, room.code); } catch {}
 
     els.roomDisplayName.textContent = room.name;
     els.roomCodeDisplay.textContent = room.code;
     els.roomBudgetDisplay.textContent = room.budget;
 
+    updateLockWishesUI();
+    updateAntiPeekUI();
     renderWishes();
     renderPairings();
     renderUnboxCards();
@@ -697,6 +759,7 @@
     if (!room) return;
     els.wishCount.textContent = String(room.wishes.length);
     updateQrStats();
+    updateLatecomersBtn();
 
     if (room.wishes.length === 0) {
       els.wishListGrid.innerHTML = `
@@ -765,8 +828,32 @@
     return receivers;
   }
 
+  function updateAntiPeekUI() {
+    els.toggleAntipeekBtn.innerHTML = state.antiPeek
+      ? '<i class="fa-solid fa-user-shield"></i><span>防偷窺：開啟</span>'
+      : '<i class="fa-solid fa-eye"></i><span>防偷窺：關閉</span>';
+    els.toggleAntipeekBtn.classList.toggle('btn-neon-outline', state.antiPeek);
+    els.toggleAntipeekBtn.classList.toggle('btn-danger-outline', !state.antiPeek);
+    els.togglePrivacyNamesBtn.classList.toggle('hidden', state.antiPeek);
+    if (state.antiPeek) {
+      state.showWishDetails = false;
+    }
+  }
+
+  function updateLatecomersBtn() {
+    const room = state.currentRoom;
+    if (!room || !room.pairings || room.pairings.length === 0) {
+      els.insertLatecomersBtn.classList.add('hidden');
+      return;
+    }
+    const pairedNames = new Set(room.pairings.map((p) => p.giver));
+    const hasLatecomer = room.wishes.some((w) => !pairedNames.has(w.name));
+    els.insertLatecomersBtn.classList.toggle('hidden', !hasLatecomer);
+  }
+
   function renderPairings() {
     const room = state.currentRoom;
+    updateLatecomersBtn();
     if (!room || !room.pairings || room.pairings.length === 0) {
       els.pairingCardsGrid.innerHTML = `
         <div class="empty-box">
@@ -786,16 +873,20 @@
               <i class="fa-solid fa-user-tag"></i>
               ${escapeHtml(p.giver)} 的任務
             </span>
-            <button
-              type="button"
-              class="btn btn-glass btn-sm toggle-task-btn"
-              data-task-index="${idx}"
-            >
-              <i class="fa-regular ${p.revealedTask ? 'fa-eye-slash' : 'fa-eye'}"></i>
-              <span>${p.revealedTask ? '隱藏' : '查看任務'}</span>
-            </button>
+            ${
+              state.antiPeek
+                ? '<span class="count-pill"><i class="fa-solid fa-shield-halved"></i> 已加密</span>'
+                : `<button
+                    type="button"
+                    class="btn btn-glass btn-sm toggle-task-btn"
+                    data-task-index="${idx}"
+                  >
+                    <i class="fa-regular ${p.revealedTask ? 'fa-eye-slash' : 'fa-eye'}"></i>
+                    <span>${p.revealedTask ? '隱藏' : '查看任務'}</span>
+                  </button>`
+            }
           </div>
-          <div class="task-secret-box ${p.revealedTask ? '' : 'hidden-secret'}">
+          <div class="task-secret-box ${(state.antiPeek || !p.revealedTask) ? 'hidden-secret' : ''}">
             <div>送禮對象：<span class="secret-blur">${escapeHtml(p.receiver)}</span></div>
             <div>對方注音密碼：<span class="secret-blur envelope-zhuyin">${escapeHtml(p.zhuyin)}</span></div>
           </div>
@@ -888,9 +979,14 @@
     const myWish = (remote.wishes || []).find(
       (w) => w.participantId === state.participantId || (state.participantName && w.name === state.participantName)
     );
+    const isLocked = Boolean(remote.wishesLocked);
+    els.pNameInput.disabled = false;
+    els.pLockedBanner.classList.toggle('hidden', !isLocked);
+
     if (myWish) {
       els.pSubmittedBanner.classList.remove('hidden');
       els.pSubmittedSummary.textContent = `${myWish.name}：注音密碼「${myWish.zhuyin}」`;
+      els.pSubmittedActions.classList.toggle('hidden', isLocked);
     } else {
       els.pSubmittedBanner.classList.add('hidden');
     }
@@ -935,9 +1031,38 @@
         <p>對方的願望注音密碼是：</p>
         <div class="p-task-clue">${escapeHtml(myTask.zhuyin)}</div>
       `;
+
+      if (myWish) {
+        let localGift = '';
+        try { localGift = sessionStorage.getItem(CLIENT_GIFT_KEY) || ''; } catch {}
+        els.pMyWishRecap.classList.remove('hidden');
+        els.pMyWishRecap.innerHTML = `
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          我當初許的願望：<strong>${escapeHtml(myWish.zhuyin)}</strong>
+          ${localGift ? `（${escapeHtml(localGift)}）` : ''}
+        `;
+      } else {
+        els.pMyWishRecap.classList.add('hidden');
+      }
+
+      // 將個人任務備份至本機 localStorage，以便日後離線查看
+      try {
+        let localGift = sessionStorage.getItem(CLIENT_GIFT_KEY) || '';
+        localStorage.setItem(
+          `bopomofo_client_backup_${hostRoomParam}`,
+          JSON.stringify({
+            giver: myTask.giver,
+            receiver: myTask.receiver,
+            zhuyin: myTask.zhuyin,
+            myZhuyin: myWish?.zhuyin || '',
+            myGift: localGift
+          })
+        );
+      } catch {}
     } else {
       if (!isTypingInForm) {
         els.pWishCard.classList.remove('hidden');
+        els.pWishForm.classList.toggle('hidden', isLocked);
       }
       els.pTaskCard.classList.add('hidden');
       els.pUnboxCard.classList.add('hidden');
@@ -965,9 +1090,91 @@
     state.participantName = savedName;
     els.pNameInput.value = savedName;
 
+    // 檢查網址 #task=... 或本機離線備份，即使主持人電腦尚未上線也能立即顯示上次領到的任務
+    const renderOfflineTask = (backup) => {
+      if (!backup || !backup.receiver) return;
+      if (backup.giver && !state.participantName) {
+        state.participantName = backup.giver;
+        els.pNameInput.value = backup.giver;
+        try { sessionStorage.setItem(CLIENT_NAME_KEY, backup.giver); } catch {}
+      }
+      if (backup.myGift) {
+        try { sessionStorage.setItem(CLIENT_GIFT_KEY, backup.myGift); } catch {}
+      }
+      els.pLoadingCard.classList.add('hidden');
+      els.pTaskCard.classList.remove('hidden');
+      els.pTaskContent.innerHTML = `
+        <p>你要為這位朋友準備交換禮物：</p>
+        <div class="p-task-target">${escapeHtml(backup.receiver)}</div>
+        <p>對方的願望注音密碼是：</p>
+        <div class="p-task-clue">${escapeHtml(backup.zhuyin)}</div>
+      `;
+      if (backup.myZhuyin || backup.myGift) {
+        els.pMyWishRecap.classList.remove('hidden');
+        els.pMyWishRecap.innerHTML = `
+          <i class="fa-solid fa-clock-rotate-left"></i>
+          我當初許的願望：<strong>${escapeHtml(backup.myZhuyin || '')}</strong>
+          ${backup.myGift ? `（${escapeHtml(backup.myGift)}）` : ''}
+        `;
+      }
+    };
+
+    if (window.location.hash.startsWith('#task=')) {
+      try {
+        const decodedTask = decodeJsonFromBase64Url(window.location.hash.slice(6));
+        renderOfflineTask(decodedTask);
+      } catch {}
+    } else {
+      try {
+        const savedBackup = localStorage.getItem(`bopomofo_client_backup_${hostRoomParam}`);
+        if (savedBackup) renderOfflineTask(JSON.parse(savedBackup));
+      } catch {}
+    }
+
+    // 複製專屬任務連結（含離線編碼，貼到 LINE 防忘記）
+    els.pCopyTaskLinkBtn.addEventListener('click', () => {
+      let payload = null;
+      const remote = state.clientRoomState;
+      const myTask = (remote?.pairings || []).find(
+        (p) => p.giverId === state.participantId || (state.participantName && p.giver === state.participantName)
+      );
+      const myWish = (remote?.wishes || []).find(
+        (w) => w.participantId === state.participantId || (state.participantName && w.name === state.participantName)
+      );
+      if (myTask) {
+        let localGift = '';
+        try { localGift = sessionStorage.getItem(CLIENT_GIFT_KEY) || ''; } catch {}
+        payload = {
+          giver: myTask.giver,
+          receiver: myTask.receiver,
+          zhuyin: myTask.zhuyin,
+          myZhuyin: myWish?.zhuyin || '',
+          myGift: localGift
+        };
+      } else {
+        try {
+          const saved = localStorage.getItem(`bopomofo_client_backup_${hostRoomParam}`);
+          if (saved) payload = JSON.parse(saved);
+        } catch {}
+      }
+      if (!payload) {
+        showToast('目前尚無可保存的專屬任務');
+        return;
+      }
+      const encoded = encodeJsonToBase64Url(payload);
+      const taskUrl = `${window.location.origin}${window.location.pathname}?host=${encodeURIComponent(hostRoomParam)}#task=${encoded}`;
+      navigator.clipboard?.writeText(taskUrl).then(
+        () => showToast('已複製專屬任務連結！快貼到 LINE Keep 保存'),
+        () => showToast('複製失敗，請手動截圖保存')
+      );
+    });
+
     els.pNameInput.addEventListener('input', () => {
       state.participantName = els.pNameInput.value.trim();
       try { sessionStorage.setItem(CLIENT_NAME_KEY, state.participantName); } catch {}
+      if (state.clientRoomState) {
+        renderParticipantState();
+      }
     });
 
     const kbCtrl = setupZhuyinKeyboard({
@@ -1004,7 +1211,11 @@
         },
         onClientAck: (data) => {
           if (data?.version) state.clientVersion = data.version;
-          showToast('大屏已收到你的心願盲盒！');
+          if (data?.locked) {
+            showToast('主辦者已鎖定心願，無法再修改或刪除');
+          } else {
+            showToast('已同步至主控端大屏！');
+          }
         }
       });
 
@@ -1026,7 +1237,10 @@
       if (!gift || !zhuyin) return;
 
       state.participantName = name;
-      try { sessionStorage.setItem(CLIENT_NAME_KEY, name); } catch {}
+      try {
+        sessionStorage.setItem(CLIENT_NAME_KEY, name);
+        sessionStorage.setItem(CLIENT_GIFT_KEY, gift);
+      } catch {}
 
       state.realtime?.sendReliable('sendWish', {
         participantId: state.participantId,
@@ -1035,6 +1249,45 @@
         zhuyin
       });
       showToast('正在傳送至大屏...');
+    });
+
+    // 修改自己已送出的心願（鎖定前）
+    els.pEditWishBtn.addEventListener('click', () => {
+      if (state.clientRoomState?.wishesLocked) {
+        showToast('主辦者已鎖定心願，無法再修改');
+        return;
+      }
+      const myWish = (state.clientRoomState?.wishes || []).find(
+        (w) => w.participantId === state.participantId || (state.participantName && w.name === state.participantName)
+      );
+      let savedGift = '';
+      try { savedGift = sessionStorage.getItem(CLIENT_GIFT_KEY) || ''; } catch {}
+      if (savedGift) els.pGiftInput.value = savedGift;
+      if (myWish?.zhuyin) els.pZhuyinInput.value = myWish.zhuyin;
+      els.pGiftInput.focus();
+      showToast('已帶入先前心願，修改後再點「送出心願給大屏」即可覆蓋更新');
+    });
+
+    // 刪除自己已送出的心願（鎖定前，兩段式確認）
+    els.pDeleteWishBtn.addEventListener('click', () => {
+      if (state.clientRoomState?.wishesLocked) {
+        showToast('主辦者已鎖定心願，無法再刪除');
+        return;
+      }
+      handleTwoStepConfirm(
+        els.pDeleteWishBtn,
+        '<i class="fa-solid fa-triangle-exclamation"></i><span>確認刪除</span>',
+        () => {
+          try { sessionStorage.removeItem(CLIENT_GIFT_KEY); } catch {}
+          els.pGiftInput.value = '';
+          els.pZhuyinInput.value = '';
+          kbCtrl.resetManualFlag();
+          state.realtime?.sendReliable('sendWdel', {
+            participantId: state.participantId
+          });
+          showToast('正在通知大屏刪除心願...');
+        }
+      );
     });
 
     // 重連按鈕
@@ -1050,6 +1303,7 @@
       try {
         sessionStorage.setItem(CLIENT_ID_KEY, state.participantId);
         sessionStorage.removeItem(CLIENT_NAME_KEY);
+        sessionStorage.removeItem(CLIENT_GIFT_KEY);
       } catch {}
       els.pNameInput.value = '';
       els.pGiftInput.value = '';
@@ -1115,28 +1369,40 @@
 
     els.helpBtn.addEventListener('click', () => openModal('modal-help'));
     els.openCreateRoomBtn.addEventListener('click', () => openModal('modal-create-room'));
-    els.openJoinRoomBtn.addEventListener('click', () => openModal('modal-join-room'));
     els.heroJoinRoomBtn.addEventListener('click', () => openModal('modal-join-room'));
+
+    // 首頁直接匯入房間 JSON 檔
+    els.heroImportJsonInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!parsed || !Array.isArray(parsed.wishes) || typeof parsed.code !== 'string') {
+            showToast('JSON 格式不正確，匯入失敗');
+            return;
+          }
+          parsed.pairings = Array.isArray(parsed.pairings) ? parsed.pairings : [];
+          parsed.wishesLocked = Boolean(parsed.wishesLocked);
+          enterHostRoom(parsed);
+          showToast('已成功匯入房間進度！');
+        } catch {
+          showToast('無法解析 JSON 檔案');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
 
     els.brandHomeLink.addEventListener('click', (e) => {
       e.preventDefault();
+      try { localStorage.removeItem(LAST_HOST_ROOM_KEY); } catch {}
       switchView('home');
     });
-    els.backHomeBtn.addEventListener('click', () => switchView('home'));
-
-    // 同桌大屏
-    els.passplayBtn.addEventListener('click', () => {
-      const room = {
-        code: generateRoomCode(),
-        name: '同桌派對盲盒房',
-        budget: '300 ~ 500 元',
-        phase: 'wishes',
-        version: 1,
-        wishes: [],
-        pairings: []
-      };
-      enterHostRoom(room);
-      showToast('已開啟大屏！朋友可掃碼加入或本臺直接輪流輸入');
+    els.backHomeBtn.addEventListener('click', () => {
+      try { localStorage.removeItem(LAST_HOST_ROOM_KEY); } catch {}
+      switchView('home');
     });
 
     // 開啟大屏派對房
@@ -1204,6 +1470,38 @@
       );
     });
 
+    // 防偷窺保護切換（關閉時需兩段式確認）
+    els.toggleAntipeekBtn.addEventListener('click', () => {
+      if (state.antiPeek) {
+        handleTwoStepConfirm(
+          els.toggleAntipeekBtn,
+          '<i class="fa-solid fa-triangle-exclamation"></i><span>確定關閉防偷窺</span>',
+          () => {
+            state.antiPeek = false;
+            updateAntiPeekUI();
+            renderWishes();
+            renderPairings();
+            showToast('已關閉防偷窺（同桌輪流查看模式）');
+          }
+        );
+      } else {
+        state.antiPeek = true;
+        updateAntiPeekUI();
+        renderWishes();
+        renderPairings();
+        showToast('已開啟防偷窺保護，大屏將隱藏所有秘密明細');
+      }
+    });
+
+    // 鎖定 / 解鎖心願切換
+    els.toggleLockWishesBtn.addEventListener('click', () => {
+      if (!state.currentRoom) return;
+      state.currentRoom.wishesLocked = !state.currentRoom.wishesLocked;
+      updateLockWishesUI();
+      commitHostStateAndBroadcast();
+      showToast(state.currentRoom.wishesLocked ? '已鎖定心願，參與者無法再修改或刪除' : '已解鎖心願，參與者可自由修改');
+    });
+
     // 隱私明細切換
     els.togglePrivacyNamesBtn.addEventListener('click', () => {
       state.showWishDetails = !state.showWishDetails;
@@ -1211,6 +1509,17 @@
         ? '<i class="fa-solid fa-eye-slash"></i><span>隱藏心願明細</span>'
         : '<i class="fa-solid fa-eye"></i><span>顯示心願明細</span>';
       renderWishes();
+    });
+
+    // 複製換機接續連結（將房間狀態編碼至網址 #room=...）
+    els.copyHostResumeBtn.addEventListener('click', () => {
+      if (!state.currentRoom) return;
+      const encoded = encodeJsonToBase64Url(state.currentRoom);
+      const resumeUrl = `${window.location.origin}${window.location.pathname}#room=${encoded}`;
+      navigator.clipboard?.writeText(resumeUrl).then(
+        () => showToast('已複製換機接續連結！貼到 LINE Keep，換電腦打開即可繼續'),
+        () => showToast('複製失敗，請改用「匯出 JSON」備份')
+      );
     });
 
     // 匯出 JSON
@@ -1226,7 +1535,7 @@
       showToast('已匯出房間 JSON 備份！');
     });
 
-    // 匯入 JSON
+    // 匯入 JSON（若目前已在房間中，保留目前房號以免已掃碼手機斷線）
     els.importJsonInput.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
@@ -1239,6 +1548,10 @@
             return;
           }
           parsed.pairings = Array.isArray(parsed.pairings) ? parsed.pairings : [];
+          parsed.wishesLocked = Boolean(parsed.wishesLocked);
+          if (state.currentRoom?.code) {
+            parsed.code = state.currentRoom.code;
+          }
           enterHostRoom(parsed);
           commitHostStateAndBroadcast();
           showToast('已成功匯入並同步至所有連線裝置！');
@@ -1250,22 +1563,24 @@
       e.target.value = '';
     });
 
-    // 兩段式確認重置房間
+    // 兩段式確認一鍵清除重設
     els.resetRoomBtn.addEventListener('click', () => {
       handleTwoStepConfirm(
         els.resetRoomBtn,
-        '<i class="fa-solid fa-triangle-exclamation"></i><span>再點確認重置</span>',
+        '<i class="fa-solid fa-triangle-exclamation"></i><span>再點確認清除</span>',
         () => {
           if (!state.currentRoom) return;
           state.currentRoom.wishes = [];
           state.currentRoom.pairings = [];
+          state.currentRoom.wishesLocked = false;
           state.currentRoom.phase = 'wishes';
+          updateLockWishesUI();
           switchPhase('wishes');
           commitHostStateAndBroadcast();
           renderWishes();
           renderPairings();
           renderUnboxCards();
-          showToast('已重置房間所有紀錄！');
+          showToast('已一鍵清除並重設房間！');
         }
       );
     });
@@ -1328,7 +1643,7 @@
       showToast(added > 0 ? `已加入 ${added} 位範例玩家！` : '範例玩家都已經在名單中囉');
     });
 
-    // 兩段式刪除單筆心願
+    // 兩段式刪除單筆心願（若已配對，自動為剩餘玩家遞補接軌 A->B, B->C => A->C）
     els.wishListGrid.addEventListener('click', (e) => {
       const btn = e.target.closest('.icon-delete-btn');
       if (!btn || !state.currentRoom) return;
@@ -1336,12 +1651,75 @@
         btn,
         '<i class="fa-solid fa-trash"></i>',
         () => {
+          const room = state.currentRoom;
           const idx = Number(btn.dataset.wishIndex);
-          state.currentRoom.wishes.splice(idx, 1);
+          const removed = room.wishes[idx];
+          if (!removed) return;
+          room.wishes.splice(idx, 1);
+
+          if (room.pairings && room.pairings.length > 0) {
+            if (room.wishes.length < 2) {
+              room.pairings = [];
+              showToast(`「${removed.name}」已退出，因不足 2 人已清空配對`);
+            } else {
+              const giverOfRemoved = room.pairings.find((p) => p.receiver === removed.name);
+              const taskOfRemoved = room.pairings.find((p) => p.giver === removed.name);
+              if (giverOfRemoved && taskOfRemoved && giverOfRemoved.giver !== taskOfRemoved.receiver) {
+                giverOfRemoved.receiver = taskOfRemoved.receiver;
+                giverOfRemoved.gift = taskOfRemoved.gift;
+                giverOfRemoved.zhuyin = taskOfRemoved.zhuyin;
+                giverOfRemoved.unboxed = taskOfRemoved.unboxed;
+              }
+              room.pairings = room.pairings.filter((p) => p.giver !== removed.name);
+              showToast(`「${removed.name}」已退出，系統已自動為相關玩家遞補接軌！`);
+            }
+          }
+
           commitHostStateAndBroadcast();
           renderWishes();
+          renderPairings();
+          renderUnboxCards();
         }
       );
+    });
+
+    // 中途加入無痛安插新玩家（A->B 拆成 A->X, X->B，不打亂其他人的禮物）
+    els.insertLatecomersBtn.addEventListener('click', () => {
+      const room = state.currentRoom;
+      if (!room || !room.pairings || room.pairings.length === 0) return;
+      const pairedNames = new Set(room.pairings.map((p) => p.giver));
+      const latecomers = room.wishes.filter((w) => !pairedNames.has(w.name));
+      if (latecomers.length === 0) return;
+
+      let inserted = 0;
+      latecomers.forEach((x) => {
+        const candidates = room.pairings.filter((p) => !p.unboxed);
+        const pool = candidates.length > 0 ? candidates : room.pairings;
+        const target = pool[Math.floor(Math.random() * pool.length)];
+        if (!target) return;
+
+        const newTaskForX = {
+          giverId: x.participantId || '',
+          giver: x.name,
+          receiver: target.receiver,
+          gift: target.gift,
+          zhuyin: target.zhuyin,
+          revealedTask: false,
+          unboxed: false
+        };
+
+        target.receiver = x.name;
+        target.gift = x.gift;
+        target.zhuyin = x.zhuyin;
+        target.unboxed = false;
+        room.pairings.push(newTaskForX);
+        inserted += 1;
+      });
+
+      commitHostStateAndBroadcast();
+      renderPairings();
+      renderUnboxCards();
+      showToast(`已無痛安插 ${inserted} 位新玩家，其餘人配對不受影響！`);
     });
 
     // 配對抽籤
@@ -1364,6 +1742,8 @@
         unboxed: false
       }));
       room.phase = 'draw';
+      room.wishesLocked = true;
+      updateLockWishesUI();
 
       commitHostStateAndBroadcast();
       renderPairings();
@@ -1384,6 +1764,10 @@
     });
 
     els.copyAllTasksBtn.addEventListener('click', () => {
+      if (state.antiPeek) {
+        showToast('防偷窺開啟中，為保護公平性請勿複製他人配對明細');
+        return;
+      }
       const room = state.currentRoom;
       if (!room || room.pairings.length === 0) {
         showToast('尚未完成配對抽籤');
@@ -1423,6 +1807,34 @@
       launchConfetti();
       showToast('全部盲盒開箱揭曉！');
     });
+
+    // 優先檢查網址 #room=... 換機接續連結，其次檢查上次未退出房間
+    if (window.location.hash.startsWith('#room=')) {
+      try {
+        const decodedRoom = decodeJsonFromBase64Url(window.location.hash.slice(6));
+        if (decodedRoom && typeof decodedRoom.code === 'string' && Array.isArray(decodedRoom.wishes)) {
+          decodedRoom.pairings = Array.isArray(decodedRoom.pairings) ? decodedRoom.pairings : [];
+          decodedRoom.wishesLocked = Boolean(decodedRoom.wishesLocked);
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+          enterHostRoom(decodedRoom);
+          showToast(`已從接續連結還原房間 ${decodedRoom.code}！`);
+          return;
+        }
+      } catch {
+        showToast('接續連結格式無效，請改用匯入 JSON');
+      }
+    }
+
+    // 若之前未退出房間就重新整理網頁（F5），自動恢復上次大屏房間
+    try {
+      const lastCode = localStorage.getItem(LAST_HOST_ROOM_KEY);
+      if (lastCode) {
+        const savedRoom = loadHostRoom(lastCode);
+        if (savedRoom) {
+          enterHostRoom(savedRoom);
+        }
+      }
+    } catch {}
   }
 
   // --------------------------------------------------------------------------
