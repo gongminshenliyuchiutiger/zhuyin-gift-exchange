@@ -57,6 +57,10 @@
     createRoomForm: document.getElementById('create-room-form'),
     createRoomName: document.getElementById('create-room-name'),
     createRoomBudget: document.getElementById('create-room-budget'),
+    editRoomMetaBtn: document.getElementById('edit-room-meta-btn'),
+    editRoomForm: document.getElementById('edit-room-form'),
+    editRoomName: document.getElementById('edit-room-name'),
+    editRoomBudget: document.getElementById('edit-room-budget'),
     joinRoomForm: document.getElementById('join-room-form'),
     joinRoomCode: document.getElementById('join-room-code'),
     joinPlayerName: document.getElementById('join-player-name'),
@@ -1363,7 +1367,7 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        ['modal-create-room', 'modal-join-room', 'modal-help'].forEach(closeModal);
+        ['modal-create-room', 'modal-edit-room', 'modal-join-room', 'modal-help'].forEach(closeModal);
       }
     });
 
@@ -1422,6 +1426,31 @@
       els.qrFloatCard.classList.remove('hidden');
       renderQrCode();
       showToast(`已開啟大屏派對房 ${room.code}！`);
+    });
+
+    // 主辦人修改房間標題與預算
+    els.editRoomMetaBtn.addEventListener('click', () => {
+      if (!state.currentRoom) return;
+      els.editRoomName.value = state.currentRoom.name || '';
+      els.editRoomBudget.value = state.currentRoom.budget || '';
+      openModal('modal-edit-room');
+      els.editRoomName.focus();
+    });
+
+    els.editRoomForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!state.currentRoom) return;
+      const newName = els.editRoomName.value.trim();
+      const newBudget = els.editRoomBudget.value.trim();
+      if (!newName || !newBudget) return;
+
+      state.currentRoom.name = newName;
+      state.currentRoom.budget = newBudget;
+      els.roomDisplayName.textContent = newName;
+      els.roomBudgetDisplay.textContent = newBudget;
+      closeModal('modal-edit-room');
+      commitHostStateAndBroadcast();
+      showToast('已更新房間標題與預算，並同步至所有連線裝置！');
     });
 
     // 輸入房號加入：導向 ?host=<roomId> 進入參與者模式

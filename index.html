@@ -169,6 +169,9 @@
           <div>
             <div class="room-title-row">
               <h2 id="room-display-name">派對盲盒房</h2>
+              <button id="edit-room-meta-btn" class="btn-inline-copy" type="button" title="修改標題與預算">
+                <i class="fa-solid fa-pen"></i> 修改標題/預算
+              </button>
               <span class="conn-badge conn-connecting" id="host-conn-badge">
                 <i class="fa-solid fa-wifi"></i>
                 <span id="host-conn-text">即時連線準備中</span>
@@ -702,6 +705,33 @@
     </div>
   </div>
 
+  <!-- 彈窗：修改房間標題與預算 -->
+  <div id="modal-edit-room" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="edit-room-title">
+    <div class="modal-backdrop" data-close-modal="modal-edit-room"></div>
+    <div class="modal-content glass-card">
+      <div class="card-head">
+        <h3 id="edit-room-title"><i class="fa-solid fa-pen-to-square"></i> 修改標題與預算</h3>
+        <button class="btn btn-glass btn-sm" type="button" data-close-modal="modal-edit-room" aria-label="關閉">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <form id="edit-room-form" class="stacked-form">
+        <div class="form-group">
+          <label for="edit-room-name"><i class="fa-solid fa-tag"></i> 派對房間名稱</label>
+          <input type="text" id="edit-room-name" class="dark-input" maxlength="24" required />
+        </div>
+        <div class="form-group">
+          <label for="edit-room-budget"><i class="fa-solid fa-coins"></i> 禮物預算範圍</label>
+          <input type="text" id="edit-room-budget" class="dark-input" maxlength="20" required />
+        </div>
+        <button type="submit" class="btn btn-aurora btn-full">
+          <i class="fa-solid fa-check"></i>
+          <span>儲存並同步給所有人</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
   <!-- 彈窗：輸入房號加入（跳轉至 ?host=<roomId>） -->
   <div id="modal-join-room" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="join-room-title">
     <div class="modal-backdrop" data-close-modal="modal-join-room"></div>
@@ -779,8 +809,8 @@
     <span id="toast-message"></span>
   </div>
 
-  <script src="js/zhuyin-data.js?v=20261226k"></script>
-  <script src="js/realtime.js?v=20261226k"></script>
-  <script src="js/app.js?v=20261226k"></script>
+  <script src="js/zhuyin-data.js?v=20261226m"></script>
+  <script src="js/realtime.js?v=20261226m"></script>
+  <script src="js/app.js?v=20261226m"></script>
 </body>
 </html>
