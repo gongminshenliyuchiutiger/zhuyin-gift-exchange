@@ -37,7 +37,7 @@ window.MASCOT_QUOTES = [
 ];
 
 /**
- * 將心願禮物名稱自動轉換為開頭注音密碼（例如：「五月天」→「ㄨ ㄩ ㄊ」）
+ * 將心願禮物名稱自動轉換為開頭注音密碼（例如：「平安快樂」→「ㄆ ㄢ ㄎ ㄌ」）
  */
 window.convertGiftToZhuyin = (() => {
   const collator = typeof Intl !== 'undefined'
